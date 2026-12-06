@@ -1,6 +1,6 @@
 # Wazuh Authentication Threat Hunting — Lab 7
 
-**Status:** In progress — initial alert discovery completed  
+**Status:** In progress — initial alert discovery and one failed-logon triage completed  
 **Observed:** December 5, 2026  
 **Platform:** Wazuh SIEM · Windows Security Events · Active Directory lab · VMware Workstation  
 **Scope:** Authorized, local defensive SOC laboratory
@@ -54,6 +54,42 @@ Expand a representative alert and inspect these fields, where present:
 
 The investigation will distinguish interactive, service, and network logons and investigate any relevant failures without assuming that a low-severity success alert represents compromise.
 
+
+## Step 2 — Event-level investigation: failed interactive logon (verified)
+
+**Evidence source:** Expanded Wazuh alert document provided during Lab 7. **Event timestamp:** December 6, 2026, 03:11:09 UTC (December 5 local evening). The values below come from the original Windows Security event, not from the alert title alone.
+
+| Field | Observed value |
+|---|---|
+| Originating Windows event | `4625` — An account failed to log on |
+| Host / agent | `CLIENT01` |
+| Target account | Domain user (redacted for public portfolio) |
+| Logon type | `2` — interactive |
+| Logon process | `User32` |
+| Authentication package | `Negotiate` |
+| Status | `0xC000006D` — logon failed |
+| SubStatus | `0xC000006A` — incorrect password for a recognized account |
+| Source address | `127.0.0.1` — local loopback |
+| Caller | `svchost.exe` (as reported by the event) |
+| Wazuh custom rule | `100102` — Interactive Windows logon failure |
+| Wazuh rule level | `7` |
+| Rule's MITRE mapping | `T1110` — Brute Force (rule metadata, **not** proof of brute force) |
+
+### Analyst interpretation
+
+- The record demonstrates a **failed local interactive logon**. The event's specific substatus points to an incorrect password, rather than an unknown account.
+- The loopback source address does **not** identify a remote external source.
+- One alert and its MITRE metadata do **not** establish a brute-force campaign, compromised credentials, or malicious intent.
+- Assessments of earlier `4624` network-logon records on the domain controller remain distinct; these events concern different logon types and potentially different identities.
+- **Provisional disposition:** Investigate context; compatible with a mistyped password or a controlled lab test, but user intent and possible subsequent authentication have not been established.
+
+### Next checks (not yet completed)
+
+1. Query for additional `4625` events for the same target account over an appropriate time window.
+2. Query for `4624` successful logons for the same account on `CLIENT01` after the failure.
+3. Compare exact timestamps, logon types and workstation context before making a final disposition.
+4. Do not label the event a confirmed brute-force attack solely because the custom rule maps to T1110.
+
 ## Follow-up investigation plan
 
 1. Verify the exact applied filter and Event IDs in individual alerts.
@@ -80,7 +116,7 @@ The specific syntax is intended for a Wazuh/OpenSearch query-string search inter
 
 ## Current assessment
 
-**Initial visibility confirmed; incident classification pending.**
+**Initial visibility and one interactive failed-logon event confirmed; incident classification pending.**
 
 Wazuh is presenting Windows logon success alerts from the domain controller, and the relevant endpoints were reported connected. The initial view does **not** yet establish a suspicious sequence, a brute-force attempt, or an incident requiring response.
 
