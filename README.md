@@ -1,3 +1,11 @@
+### Wazuh — Authentication Threat Hunting (Lab 7 · In Progress)
+
+Initial Wazuh authentication-alert discovery from a local Active Directory SOC lab: 66 search hits in a 24-hour window, with visible domain controller alerts from rule 60106 (Windows Logon Success, level 3). Individual event analysis and correlation are still pending.
+
+[View Lab 7 case study](investigations/wazuh-authentication-threat-hunting/)
+
+---
+
 ### Microsoft Sentinel — Authentication Threat Hunting & RDP Hardening (Exercise 5)
 
 Investigated Windows 4624/4625 authentication records, identified repeated account-not-found failures across public source addresses, restricted RDP ingress in Azure NSG, and successfully reconnected after the change.
