@@ -1,6 +1,6 @@
 # Wazuh Authentication Threat Hunting — Lab 7
 
-**Status:** In progress — failed-logon / successful-unlock correlation verified; final disposition pending  
+**Status:** Completed — user-confirmed benign positive for reviewed authentication sequence  
 **Observed:** December 5, 2026  
 **Platform:** Wazuh SIEM · Windows Security Events · Active Directory lab · VMware Workstation  
 **Scope:** Authorized, local defensive SOC laboratory
@@ -117,7 +117,7 @@ A second Wazuh alert was examined and correlated with the Windows `4625` failure
 - The successful event's `Logon Type 7` is a significant distinction from a fresh `Logon Type 2` sign-in.
 - No underlying account SID, private domain identifiers, event GUIDs, or raw full event exports are published here.
 
-**Current disposition:** likely benign interactive authentication retry / workstation unlock, pending broader historical comparison and user confirmation if needed.
+**Current disposition:** Benign Positive — Expected User Activity, confirmed by the lab user; case closed for the reviewed event sequence.
 
 ### Recommended completion checks
 
@@ -126,6 +126,22 @@ A second Wazuh alert was examined and correlated with the Windows `4625` failure
 3. If available, validate whether the unlock was an expected authorized user action.
 4. Record a final classification after the above checks.
 
+
+## Final triage disposition — user-confirmed benign positive
+
+The authorized lab user confirmed: **"Yes, I entered the wrong password."** This provides independent operational context for the documented failed interactive authentication followed by successful workstation unlock.
+
+**Final classification:** **Benign Positive — Expected User Activity** (within the reviewed case). The detector correctly identified a genuine `4625` authentication failure; its rule-level MITRE ATT&CK T1110 mapping should **not** be interpreted as evidence of a brute-force attack.
+
+**Key evidence:**
+- A Windows `4625` failure, logon type 2, with substatus `0xC000006A` on CLIENT01.
+- A subsequent `4624` success, logon type 7 (workstation unlock), for the same account and workstation approximately 13.47 seconds later.
+- A search for custom Wazuh rule `100102` returned one matching alert in the selected 24-hour window.
+- The lab user confirmed having entered an incorrect password.
+
+**Scope limitation:** This classification applies to the investigated event sequence, not to all authentication events across the environment. No evidence of brute-force activity was established in the reviewed records.
+
+**Case disposition:** Investigation completed; no containment or remediation required for the confirmed user mistake. Continue routine authentication monitoring.
 
 ## Follow-up investigation plan
 
