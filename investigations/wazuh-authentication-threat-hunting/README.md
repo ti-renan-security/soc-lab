@@ -1,6 +1,6 @@
 # Wazuh Authentication Threat Hunting — Lab 7
 
-**Status:** In progress — initial alert discovery and one failed-logon triage completed  
+**Status:** In progress — failed-logon / successful-unlock correlation verified; final disposition pending  
 **Observed:** December 5, 2026  
 **Platform:** Wazuh SIEM · Windows Security Events · Active Directory lab · VMware Workstation  
 **Scope:** Authorized, local defensive SOC laboratory
@@ -89,6 +89,43 @@ The investigation will distinguish interactive, service, and network logons and 
 2. Query for `4624` successful logons for the same account on `CLIENT01` after the failure.
 3. Compare exact timestamps, logon types and workstation context before making a final disposition.
 4. Do not label the event a confirmed brute-force attack solely because the custom rule maps to T1110.
+
+## Step 3 — Failed authentication followed by successful workstation unlock (verified)
+
+A second Wazuh alert was examined and correlated with the Windows `4625` failure described above. Both refer to the **same target domain account** (redacted here) on the same **CLIENT01** workstation.
+
+| Evidence | Failed logon | Subsequent successful logon |
+|---|---|---|
+| Windows event ID | `4625` | `4624` |
+| Windows event timestamp (UTC) | `2026-12-06 03:11:09.3355955` | `2026-12-06 03:11:22.8006504` |
+| Wazuh rule | Custom `100102` (level 7) | `67022` (level 3) |
+| Account | Same domain user, redacted | Same domain user, redacted |
+| Host | `CLIENT01` | `CLIENT01` |
+| Logon type | `2` — interactive logon attempt | `7` — workstation unlock |
+| Authentication package | `Negotiate` | `Negotiate` |
+| Process reported | `svchost.exe` | `lsass.exe` |
+| Source address | `127.0.0.1` (loopback) | Unspecified (`-`) |
+| Result | `0xC000006D`, substatus `0xC000006A` — incorrect password | Audit success |
+
+**Elapsed time:** approximately **13.47 seconds** between the source Windows event timestamps. Wazuh ingestion timestamps differ slightly and should not be used in place of original Windows timestamps when the latter are available.
+
+### Analyst assessment
+
+- **Confirmed:** a failed interactive authentication was followed by a successful **workstation unlock** for the same account on the same host.
+- **Plausible explanation:** a mistyped password followed by a successful retry. This is **not** proof of the user's actual actions.
+- **Not established:** brute-force activity, a remote attacker, lateral movement, or compromise. MITRE ATT&CK T1110 on the failed-logon Wazuh rule is contextual detection metadata, **not an incident verdict**.
+- The successful event's `Logon Type 7` is a significant distinction from a fresh `Logon Type 2` sign-in.
+- No underlying account SID, private domain identifiers, event GUIDs, or raw full event exports are published here.
+
+**Current disposition:** likely benign interactive authentication retry / workstation unlock, pending broader historical comparison and user confirmation if needed.
+
+### Recommended completion checks
+
+1. Review further `4625` alerts for the same target account in the surrounding window.
+2. Check for repeated failures from other hosts or identities that would change the assessment.
+3. If available, validate whether the unlock was an expected authorized user action.
+4. Record a final classification after the above checks.
+
 
 ## Follow-up investigation plan
 
